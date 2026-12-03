@@ -38,6 +38,14 @@ jobs:
     # schema in migrations/ and the committed offline cache under .sqlx/.
     # A Postgres service runs the migrations, then `cargo sqlx prepare
     # --check` verifies the cache covers every query exactly as committed.
+    #
+    # DATABASE_URL makes every query macro compile ONLINE — including the
+    # sandbox crate's normal queries (a git dependency), whose tables
+    # (environments, commands) the harness schema does not carry. This job
+    # therefore checks the sandbox repository out for its migrations — the
+    # only job that needs them — and applies both schemas to the one
+    # database before the check. The .sqlx cache stays the committed one:
+    # --check validates it, never rewrites it.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -56,13 +64,24 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/harness
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: AIOverload-io/aioverload-sandbox
+          path: sandbox-checkout
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
           tool: sqlx-cli@0.9.1
       - name: Run the migrations
-        run: sqlx migrate run --source migrations
+        # Both schemas in the one database, raw SQL in filename order
+        # (sandbox first, then harness): the sqlx migration history table
+        # is shared, so `sqlx migrate run` per source would reject the
+        # second set — the query macros only need the tables.
+        run: |
+          for f in sandbox-checkout/migrations/*.sql migrations/*.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
+          done
       - name: Check the committed offline cache
         run: cargo sqlx prepare --check
 

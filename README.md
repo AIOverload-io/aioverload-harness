@@ -1,3 +1,10 @@
+> **ARCHIVED — development moved to the monorepo.**
+> Canonical development of this crate now lives in
+> [AIOverload-io/aioverload-platform](https://github.com/AIOverload-io/aioverload-platform)
+> at `crates/aioverload-harness` (imported with full history; see commit `a818163`).
+> This repository is kept read-only for its history, tags and releases —
+> please do not open issues or PRs here.
+
 # aioverload-harness
 
 The AiOverload agent runtime: sessions with the codex event taxonomy, the agent loop over rig providers, MCP tools through the rmcp client, every tool call gated by Cedar, rollout session logs on object storage — behind the platform guard, on the shared HTTP bootstrap.
